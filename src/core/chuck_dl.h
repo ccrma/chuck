@@ -432,6 +432,8 @@ typedef void (CK_DLL_CALL * f_register_callback_on_srate_update)( Chuck_DL_Query
 typedef void (CK_DLL_CALL * f_register_shreds_watcher)( Chuck_DL_Query * query, f_shreds_watcher cb, t_CKUINT options, void * bindle );
 // unregister a shreds notification callback
 typedef void (CK_DLL_CALL * f_unregister_shreds_watcher)( Chuck_DL_Query * query, f_shreds_watcher cb );
+// forward declare a type
+typedef void (CK_DLL_CALL * f_forward_declare)( Chuck_DL_Query * query, const char * name );
 
 // documentation
 // set current class documentation
@@ -567,6 +569,8 @@ public:
     f_add_svar add_svar;
     // add argument to function
     f_add_arg add_arg;
+    // forward declare a type that is defined later
+    f_forward_declare forward_declare;
     // (ugen only) add tick and pmsg functions
     f_add_ugen_func add_ugen_func;
     // (ugen only) add tick and pmsg functions

@@ -43,6 +43,7 @@
 #include "chuck_vm.h"
 #include "chuck.h"
 #include <sstream>
+#include <cstring>
 using namespace std;
 
 
@@ -279,6 +280,104 @@ void CK_DLL_CALL ck_begin_class( Chuck_DL_Query * query, const char * name, cons
     query->curr_class = c;
     query->curr_func = NULL;
     query->curr_var = NULL; // 1.5.2.0
+}
+
+
+
+//-----------------------------------------------------------------------------
+// name: ck_forward_declare()
+// desc: forward declaration by adding an incomplete type to the global
+//       namespace. This was adapted from type_engine_scan0_class_def()
+//-----------------------------------------------------------------------------
+void CK_DLL_CALL ck_forward_declare( Chuck_DL_Query * query, const char * name /*, const char * parent */ )
+{
+    // make sure there is a class
+    if( !query->curr_class )
+    {
+        // error
+        EM_error2( 0, "class import: forward_declare invoked without begin_class..." );
+        return;
+    }
+
+    // make sure the class actually has a name
+    if(std::strcmp(name, "") == 0)
+    {
+        // error
+        EM_error2( 0, "class import: forward_declare with an empty string..." );
+        return;
+    }
+
+    // TODO: check if name is already defined in type system
+    // make new type for class def
+    t_CKTYPE the_class = NULL;
+
+    // make sure class not already in namespace
+    if( query->env()->global()->lookup_type( name, FALSE ) )
+    {
+      EM_error2( 0,
+            "class/type forward declaration '%s' is already defined in namespace '%s'",
+		 name, query->env()->global()->name.c_str() );
+	return;
+    }
+
+    // check if reserved
+    // TODO figure out class_def->name->where equivalent
+    if( type_engine_check_reserved( query->env(), name, 0 /*class_def->name->where*/ ) )
+    {
+        EM_error2( 0 /*class_def->name->where*/, "...in class definition '%s'",
+		 name );
+	return;
+    }
+
+    // allocate new type
+    assert( query->env()->context != NULL );
+    the_class = query->env()->context->new_Chuck_Type( query->env() );
+
+    // add reference
+    CK_SAFE_ADD_REF( the_class );
+
+    // set the fields
+    the_class->xid = te_user;
+    the_class->base_name = name;
+
+    the_class->array_depth = 0;
+    the_class->size = sizeof(void *);
+    the_class->obj_size = 0;
+    the_class->nspc = query->env()->context->new_Chuck_Namespace();
+    CK_SAFE_ADD_REF( the_class->nspc );
+    the_class->nspc->name = the_class->base_name;
+
+    // a chugin class is always public?
+    the_class->is_public = true;
+    the_class->nspc->parent = query->env()->context->nspc;
+
+    // add code
+    the_class->nspc->pre_ctor = new Chuck_VM_Code;
+    CK_SAFE_ADD_REF( the_class->nspc->pre_ctor );
+    the_class->nspc->pre_ctor->name = string("class ") + the_class->base_name;
+    // add to env
+    query->env()->global()->add_type( the_class->base_name, the_class ); // URGENT: make this global
+    // mark class as incomplete
+    the_class->is_complete = FALSE;
+
+
+    // begin allocation and adding type to env
+    Chuck_Value * value = NULL;
+    Chuck_Type * type = NULL;
+
+    // allocate value
+    type = query->env()->ckt_class->copy( query->env(), query->env()->context );
+    // 1.5.4.3 (ge) add reference count to actual_type | was: type->actual_type = the_class;
+    CK_SAFE_REF_ASSIGN(type->actual_type, the_class);
+    value = query->env()->context->new_Chuck_Value( type, the_class->base_name );
+    value->owner = query->env()->global(); CK_SAFE_ADD_REF(value->owner);
+    value->is_const = TRUE;
+    value->is_instance_member = FALSE;
+    // add to env
+    query->env()->global()->add_value( the_class->base_name, value );
+
+    // initialize the Type info object
+    initialize_object( the_class, query->env()->ckt_class, NULL, query->env()->vm() );
 }
 
 
@@ -1451,6 +1550,7 @@ Chuck_DL_Query::Chuck_DL_Query( Chuck_Carrier * carrier, Chuck_DLL * dll )
     unregister_shreds_watcher = ck_unregister_shreds_watcher; // 1.5.1.5 (ge & andrew)
     register_callback_on_shutdown = ck_register_callback_on_shutdown; // 1.5.2.5 (ge)
     register_callback_on_srate_update = ck_register_callback_on_srate_update; // 1.5.4.2 (ge)
+    forward_declare = ck_forward_declare;
     m_carrier = carrier;
     dll_ref = dll; // 1.5.1.3 (ge) added
 
@@ -3117,7 +3217,7 @@ void * dlopen( const char * path, int mode )
     DLL_DIRECTORY_COOKIE cookie_deps_path = AddDllDirectory( dll_deps_pathw.c_str() );
 
 #ifndef __CHUNREAL_ENGINE__
-    // 1.5.4.0 (ge) change from LoadLibrary to LoadLibraryEx to specific 
+    // 1.5.4.0 (ge) change from LoadLibrary to LoadLibraryEx to specific
     // LOAD_LIBRARY_SEARCH_DEFAULT_DIRS -- this is needed, apparently,
     // to take directories added by AddDllDirectory() into account, which
     // is needed to load DLL dependencies of chugins...
