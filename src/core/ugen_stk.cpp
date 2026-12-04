@@ -13153,8 +13153,8 @@ MY_FLOAT PitShift :: tick(MY_FLOAT input)
   delay[1] = delay[0] + 500;
   while (delay[1] > 1012) delay[1] -= 1000;
   while (delay[1] < 12) delay[1] += 1000;
-  delayLine[0]->setDelay((long)delay[0]);
-  delayLine[1]->setDelay((long)delay[1]);
+  delayLine[0]->setDelay(delay[0]);
+  delayLine[1]->setDelay(delay[1]);
   env[1] = fabs(delay[0] - 512) * 0.002;
   env[0] = 1.0 - env[1];
   lastOutput =  env[0] * delayLine[0]->tick(input);
