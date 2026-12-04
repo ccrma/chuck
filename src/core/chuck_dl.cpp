@@ -43,6 +43,7 @@
 #include "chuck_vm.h"
 #include "chuck.h"
 #include <sstream>
+#include <cstring>
 using namespace std;
 
 
