@@ -9429,8 +9429,11 @@ t_CKBOOL type_engine_add_class_from_dl( Chuck_Env * env, Chuck_DL_Class * c )
     // if no parent name, set parent to "Object" | 1.5.1.3
     if( trim(c->parent) == "" ) c->parent = env->ckt_object->name();
 
+    Chuck_Type * the_type = type_engine_find_type( env, c->name );
     // check for duplicates | 1.5.0.0 (ge) added
-    if( type_engine_find_type( env, c->name ) )
+    // an incomplete type indicates that the class was forward declared, and now
+    // needs to be defined | 1.5.6.0 (nshaheed) added
+    if( the_type && the_type->is_complete )
     {
         EM_log( CK_LOG_SYSTEM, TC::orange("(error) importing class '%s' from chugin...").c_str(), c->name.c_str() );
         EM_log( CK_LOG_SYSTEM, TC::orange(" |- type with the same name already exists").c_str() );
