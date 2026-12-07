@@ -1,0 +1,6 @@
+error-gack-type.ck:9:14: error: cannot assign '@=>' on types 'B' @=> 'A'...
+[9] <<< a, b >>> @=> A @ alias;
+                 ^
+error-gack-type.ck:9:14: error: ...(reason: incompatible types for assignment)
+[9] <<< a, b >>> @=> A @ alias;
+                 ^
