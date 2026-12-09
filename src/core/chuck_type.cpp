@@ -4070,6 +4070,15 @@ t_CKTYPE type_engine_check_exp_primary( Chuck_Env * env, a_Exp_Primary exp )
             assert( exp->exp->s_type != ae_exp_decl );
             // type check
             t = type_engine_check_exp( env, exp->exp );
+            // a multi-expression gack, e.g., <<< a, b, c >>>, evaluates to
+            // its LAST expression, but type_engine_check_exp() returns the
+            // type of the FIRST; use the type of the last one instead (#556)
+            if( t )
+            {
+                a_Exp last = exp->exp;
+                while( last->next ) last = last->next;
+                t = last->type;
+            }
         break;
 
         // nil (void)

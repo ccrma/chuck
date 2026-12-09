@@ -537,11 +537,10 @@ t_CKBOOL emit_engine_emit_stmt( Chuck_Emitter * emit, a_Stmt stmt, t_CKBOOL pop 
                 // exp
                 a_Exp exp = stmt->stmt_exp;
 
-                // HACK: this won't work if <<< >>> is not the first in an expression chain
-                // <<< 1 >>>, 2, 3, 4 won't clean up the reg stack correctly
-                // 1, <<< 2 >>>, 3 needs to be checked
-                if( exp->s_type == ae_exp_primary && exp->primary.s_type == ae_primary_hack )
-                    exp = exp->primary.exp;
+                // NOTE: a gack <<< a, b, c >>> leaves only its last value on
+                // the reg stack, with the type of its last expression (#556),
+                // so it is popped like any other expression; this also covers
+                // gacks that are not first in a chain, e.g., 1, <<< 2, 3 >>>, 4
 
                 // need to pop in reverse order
                 vector<a_Exp> pxe;

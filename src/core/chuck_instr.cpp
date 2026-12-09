@@ -9851,6 +9851,18 @@ void Chuck_Instr_Gack::execute( Chuck_VM * vm, Chuck_VM_Shred * shred )
 
     // flush
     CK_FFLUSH_STDERR();
+
+    // a multi-expression gack evaluates to its last expression (#556);
+    // keep only the last value on the reg stack, so the stack matches the
+    // static type of the gack (see type_engine_check_exp_primary())
+    t_CKUINT last_size = m_type_refs.back()->size;
+    t_CKBYTE * start = (t_CKBYTE *)shred->reg->sp;
+    for( i = 0; i < m_type_refs.size(); i++ )
+        start -= m_type_refs[i]->size;
+    // move the last value down to where the expression started...
+    memmove( start, shred->reg->sp - last_size, last_size );
+    // ...and pop everything above it
+    shred->reg->sp = start + last_size;
 }
 
 const char * Chuck_Instr_Gack::params() const
