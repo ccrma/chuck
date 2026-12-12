@@ -8145,6 +8145,7 @@ DelayBase :: DelayBase(long theDelay, long maxDelay)
 
 void DelayBase :: set( long theDelay, long max )
 {
+    if( max < 0 ) max = 0; // negative max would make length <= 0 (invalid allocation)
     // Writing before reading allows delays from 0 to length-1.
     // If we want to allow a delay of maxDelay, we need a
     // delay-line of length = maxDelay+1.
@@ -8306,6 +8307,7 @@ DelayA :: DelayA()
 
 DelayA :: DelayA(MY_FLOAT theDelay, long maxDelay)
 {
+  if( maxDelay < 0 ) maxDelay = 0; // negative max would make length <= 0 (invalid allocation)
   // Writing before reading allows delays from 0 to length-1.
   length = maxDelay+1;
 
@@ -8324,6 +8326,7 @@ DelayA :: DelayA(MY_FLOAT theDelay, long maxDelay)
 
 void DelayA :: set( MY_FLOAT theDelay, long max )
 {
+    if( max < 0 ) max = 0; // negative max would make length <= 0 (invalid allocation)
     // Writing before reading allows delays from 0 to length-1.
     // If we want to allow a delay of maxDelay, we need a
     // delay-line of length = maxDelay+1.
@@ -8456,6 +8459,7 @@ DelayL :: DelayL()
 
 DelayL :: DelayL(MY_FLOAT theDelay, long maxDelay)
 {
+  if( maxDelay < 0 ) maxDelay = 0; // negative max would make length <= 0 (invalid allocation)
   // Writing before reading allows delays from 0 to length-1.
   length = maxDelay+1;
   nextOutput = 0; // added 1.5.0.0
@@ -8478,6 +8482,7 @@ DelayL :: ~DelayL()
 
 void DelayL :: set( MY_FLOAT theDelay, long max )
 {
+    if( max < 0 ) max = 0; // negative max would make length <= 0 (invalid allocation)
     // Writing before reading allows delays from 0 to length-1.
     // If we want to allow a delay of maxDelay, we need a
     // delay-line of length = maxDelay+1.
